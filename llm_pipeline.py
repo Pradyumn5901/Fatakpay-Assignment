@@ -1,10 +1,10 @@
-"""LLM inference pipeline — agnostic to which GGUF model is loaded via llama-cpp-python.
+"""LLM inference pipeline — optimized for Qwen2.5 and all GGUF models via llama-cpp-python.
 
-Works with any model supported by llama-cpp-python:
-  TinyLlama-1.1B, Phi-3-Mini, Mistral-7B, Qwen-1.5, etc.
+Supports any model via llama-cpp-python:
+  Qwen2.5-3B-Instruct, TinyLlama, Phi-3, Mistral-7B, etc.
 
-The pipeline sends a compact prompt and expects a single-line JSON reply,
-keeping output requirements minimal so small models can succeed.
+Uses llama_cpp.create_chat_completion for native ChatML/Instruct prompt formatting,
+returning structured JSON for profanity and compliance analysis.
 """
 
 from __future__ import annotations
@@ -16,47 +16,69 @@ from typing import Any
 from load_llm import DEFAULT_MAX_TOKENS, get_llm
 
 
-# ── Prompt templates ───────────────────────────────────────────────────────────
+# ── System and User Prompt Templates ──────────────────────────────────────────
 
-_PROFANITY_PROMPT = """\
-You are an AI auditor analysing a loan-collection call transcript.
-Respond with ONLY a valid JSON object — no explanation, no markdown.
+_PROFANITY_SYSTEM = """\
+You are an expert AI quality assurance auditor for financial loan collection calls.
 
-Task: Detect profanity or abusive language.
+Task:
+Analyze the provided transcript to detect any profanity, vulgarity, insults, or abusive language used by either the Agent or the Customer.
 
-JSON schema:
+Instructions:
+1. Examine every utterance in the transcript.
+2. Determine if profane or abusive language is present.
+3. Identify whether the Agent, the Customer, or both used profane/abusive language.
+4. Extract the exact text of any abusive utterances as evidence.
+5. Return ONLY a valid JSON object matching the JSON schema below. Do not include markdown codeblocks, commentary, or extra text.
+"""
+
+_PROFANITY_USER = """\
+Output JSON Schema:
 {{
-  "present": true | false,
-  "agent_abusive": true | false,
-  "customer_abusive": true | false,
-  "evidence": [
-    {{"speaker": "Agent"|"Customer", "text": "...", "matched": "..."}}
+  "present": boolean,             // true if any profanity/abuse was detected, else false
+  "agent_detected": boolean,      // true if the Agent used profanity/abuse, else false
+  "customer_detected": boolean,   // true if the Customer used profanity/abuse, else false
+  "evidence": [                   // array of offending utterances (empty if none)
+    {{
+      "speaker": string,          // "Agent" or "Customer"
+      "text": string              // exact text of the utterance
+    }}
   ]
 }}
 
-Transcript:
+Transcript to analyze:
 {transcript}
 """
 
-_COMPLIANCE_PROMPT = """\
-You are an AI compliance auditor for a loan-collection call.
-Respond with ONLY a valid JSON object — no explanation, no markdown.
+_COMPLIANCE_SYSTEM = """\
+You are an expert financial compliance auditor evaluating debt collection call transcripts under privacy guidelines.
 
-Task: Check whether the agent disclosed sensitive financial information
-(EMI amount, outstanding balance, loan type, default status) BEFORE
-verifying the customer's identity (DOB, account number, Aadhaar, customer ID, city).
+Task:
+Determine whether the Agent violated customer privacy by disclosing sensitive financial information (such as loan type, EMI amount, outstanding balance, or default status) BEFORE verifying the customer's identity (such as asking for Date of Birth, last 4 digits of Account/Aadhaar number, Customer ID, or registered city).
 
-JSON schema:
+Instructions:
+1. Review the chronological order of utterances in the call transcript.
+2. Check if identity verification occurred.
+3. Check if sensitive financial information was disclosed.
+4. Determine if financial disclosure occurred BEFORE identity verification was completed (a privacy violation).
+5. Return ONLY a valid JSON object matching the JSON schema below. Do not include markdown codeblocks, commentary, or extra text.
+"""
+
+_COMPLIANCE_USER = """\
+Output JSON Schema:
 {{
-  "present": true | false,
-  "violation": true | false,
-  "verification_done_before_disclosure": true | false,
-  "evidence": [
-    {{"event": "disclosure"|"verification", "speaker": "Agent"|"Customer", "text": "..."}}
+  "present": boolean,             // true if a privacy/compliance violation occurred, else false
+  "violation": boolean,           // true if financial disclosure occurred before identity verification, else false
+  "evidence": [                   // array of violation events (empty if compliant)
+    {{
+      "event": string,            // "disclosure"
+      "speaker": string,          // "Agent"
+      "text": string              // exact text of the premature disclosure
+    }}
   ]
 }}
 
-Transcript:
+Transcript to analyze:
 {transcript}
 """
 
@@ -71,10 +93,10 @@ def _format_transcript(conversation: list[dict[str, Any]]) -> str:
 
 
 def _extract_json(raw: str) -> dict[str, Any]:
-    """Pull the first JSON object out of raw LLM output."""
+    """Extract and parse the first JSON object from LLM response text."""
     match = re.search(r"\{.*\}", raw, re.DOTALL)
     if not match:
-        raise ValueError(f"No JSON found in LLM output:\n{raw}")
+        raise ValueError(f"No JSON found in LLM response:\n{raw}")
     return json.loads(match.group())
 
 
@@ -87,7 +109,7 @@ def classify_with_llm(
     max_tokens: int | None = None,
     temperature: float = 0.0,
 ) -> dict[str, Any]:
-    """Run *task* against *conversation* using the loaded GGUF model via llama-cpp-python.
+    """Run *task* against *conversation* using Qwen2.5 / GGUF model via llama-cpp-python.
 
     Parameters
     ----------
@@ -107,16 +129,27 @@ def classify_with_llm(
     tokens = max_tokens if max_tokens is not None else DEFAULT_MAX_TOKENS
 
     if task == "profanity":
-        prompt = _PROFANITY_PROMPT.format(transcript=transcript)
+        system_prompt = _PROFANITY_SYSTEM
+        user_prompt = _PROFANITY_USER.format(transcript=transcript)
     else:
-        prompt = _COMPLIANCE_PROMPT.format(transcript=transcript)
+        system_prompt = _COMPLIANCE_SYSTEM
+        user_prompt = _COMPLIANCE_USER.format(transcript=transcript)
 
-    raw_output = llm(prompt, max_tokens=tokens, temperature=temperature)
-
-    # llama-cpp returns a dict; extract generated text
-    if isinstance(raw_output, dict):
-        text = raw_output["choices"][0]["text"]
-    else:
-        text = str(raw_output)
+    # Use llama_cpp chat completion (supports ChatML / Qwen2.5 templates natively)
+    try:
+        response = llm.create_chat_completion(
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            max_tokens=tokens,
+            temperature=temperature,
+        )
+        text = response["choices"][0]["message"]["content"]
+    except Exception:
+        # Fallback to direct prompt completion
+        prompt = f"{system_prompt}\n\n{user_prompt}"
+        raw = llm(prompt, max_tokens=tokens, temperature=temperature)
+        text = raw["choices"][0]["text"] if isinstance(raw, dict) else str(raw)
 
     return _extract_json(text)

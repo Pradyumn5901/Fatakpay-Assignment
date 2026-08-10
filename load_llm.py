@@ -1,19 +1,19 @@
 """GGUF model loader — POC level, LLM-agnostic via llama-cpp-python.
 
-Drop any GGUF file into the models/ folder and point LLM_MODEL_PATH at it.
-Tested with TinyLlama, Phi-3-Mini, Mistral-7B-Instruct.
+Automatically detects and loads any GGUF file in models/ (e.g., qwen2.5-3b-instruct-q4_k_m.gguf).
+Tested with Qwen2.5, Phi-3, Mistral, TinyLlama.
 
 Usage
 -----
     from load_llm import get_llm
-    llm = get_llm()                                   # uses default path / env var
-    llm = get_llm("models/phi3-mini-q4.gguf")         # explicit path
-    response = llm("Your prompt here", max_tokens=256)
+    llm = get_llm()                                              # auto-detects model
+    llm = get_llm("models/qwen2.5-3b-instruct-q4_k_m.gguf")      # explicit path
 """
 
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -22,11 +22,24 @@ from dotenv import load_dotenv
 # Load .env on first import (no-op if already loaded or file missing)
 load_dotenv()
 
-# ── Defaults pulled from .env / environment ────────────────────────────────────
-DEFAULT_MODEL_PATH: str = os.environ.get(
-    "LLM_MODEL_PATH",
-    "models/tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf",
-)
+
+def _get_default_model_path() -> str:
+    """Return configured model path, or auto-detect any .gguf in models/."""
+    env_path = os.environ.get("LLM_MODEL_PATH")
+    if env_path and Path(env_path).exists():
+        return env_path
+
+    # Auto-detect any .gguf file inside models/
+    models_dir = Path(os.environ.get("ML_MODEL_DIR", "models"))
+    if models_dir.exists():
+        gguf_files = sorted(models_dir.glob("*.gguf"))
+        if gguf_files:
+            return str(gguf_files[0])
+
+    return env_path or "models/qwen2.5-3b-instruct-q4_k_m.gguf"
+
+
+DEFAULT_MODEL_PATH: str = _get_default_model_path()
 DEFAULT_N_CTX: int = int(os.environ.get("LLM_N_CTX", "2048"))
 DEFAULT_MAX_TOKENS: int = int(os.environ.get("LLM_MAX_TOKENS", "512"))
 DEFAULT_N_THREADS: int | None = (
@@ -58,13 +71,30 @@ def get_llm(
     verbose:
         Show llama.cpp loading output.
     """
+    if os.name == "nt":
+        # Register site-packages llama_cpp/lib directory with Windows DLL loader
+        try:
+            for path_item in sys.path:
+                candidate = Path(path_item) / "llama_cpp" / "lib"
+                if candidate.exists():
+                    os.add_dll_directory(str(candidate.resolve()))
+        except Exception:
+            pass
+
     try:
         from llama_cpp import Llama
-    except ImportError as exc:
-        raise RuntimeError(
-            "llama-cpp-python is not installed.\n"
-            "Run:  uv add llama-cpp-python"
-        ) from exc
+    except (ImportError, RuntimeError, OSError) as exc:
+        err_msg = str(exc)
+        if "llama.dll" in err_msg or "Could not find module" in err_msg:
+            raise RuntimeError(
+                f"Failed to load shared library llama.dll ({err_msg}).\n\n"
+                "CAUSE: The installed wheel ('llama_cpp_python-0.3.20+cuda13.0...') was compiled for CUDA 13.0 / Blackwell GPUs,\n"
+                "so Windows cannot find the required CUDA 13 runtime DLLs on your system.\n\n"
+                "FIX:\n"
+                "  Run: uv add llama-cpp-python\n"
+                "  (or install Visual C++ Redistributable / CUDA drivers if using CUDA wheel).\n"
+            ) from exc
+        raise RuntimeError("llama-cpp-python is not installed.\nRun: uv add llama-cpp-python") from exc
 
     path = str(model_path or DEFAULT_MODEL_PATH)
 

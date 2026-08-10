@@ -27,9 +27,11 @@ def train(annotation_csv: str, output_path: str, seed: int = 42) -> None:
     if missing:
         raise ValueError(f"Missing annotation columns: {sorted(missing)}")
 
-    print("[2/5] Creating a call-level train/test split...", flush=True)
+    print("[2/5] Creating a template-family train/test split...", flush=True)
+    grouping_column = "template_group" if "template_group" in data.columns else "call_id"
+    print(f"      Grouping by: {grouping_column}", flush=True)
     splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=seed)
-    train_idx, _ = next(splitter.split(data, data["label"], groups=data["call_id"]))
+    train_idx, _ = next(splitter.split(data, data["label"], groups=data[grouping_column]))
     train_data = data.iloc[train_idx]
     print(f"      Training rows: {len(train_data)}", flush=True)
     print("[3/5] Building character TF-IDF features...", flush=True)

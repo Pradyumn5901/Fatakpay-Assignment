@@ -44,7 +44,13 @@ def main():
                         "evidence": evidence,
                     }
                 else:
-                    result = detect_compliance(conversation)
+                    evidence = [p for p in preds if p["label"]]
+                    result = {
+                        "present": bool(evidence),
+                        "violation": bool(evidence),
+                        "evidence": evidence,
+                        "confidence": max((p["confidence"] for p in evidence), default=0.0),
+                    }
             elif approach == "LLM":
                 from llm_pipeline import classify_with_llm
 
@@ -80,5 +86,4 @@ if __name__ == "__main__":
 else:
     if st.runtime.exists():
         main()
-
 

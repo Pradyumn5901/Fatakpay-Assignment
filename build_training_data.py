@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
+import re
 from pathlib import Path
 
 from data_loader import validate_conversation, normalize_text
@@ -26,10 +28,31 @@ def has_match(text: str, patterns) -> bool:
     return any(pattern.search(text) for pattern in patterns)
 
 
+def template_group(conversation: list[dict]) -> str:
+    """Create a stable family ID after removing obvious template variables."""
+    variable_patterns = [
+        (r"\b\d+\b", "<num>"),
+        (r"\b(mr|ms|mrs)\.?\s+[a-z]+\b", "<person>"),
+        (r"\b(urban finance|easyloan finance|prime capital|axis collections|fintrust|capital recoveries|abc finance|xyz collections)\b", "<company>"),
+        (r"\b(personal|home|vehicle|business) loan\b", "<loan>"),
+        (r"\bcredit card\b", "<product>"),
+        (r"\b(pune|mumbai|delhi|bengaluru|bangalore|hyderabad|chennai|kolkata)\b", "<city>"),
+    ]
+    parts = []
+    for utterance in conversation:
+        text = normalize_text(utterance["text"])
+        for pattern, replacement in variable_patterns:
+            text = re.sub(pattern, replacement, text, flags=re.I)
+        parts.append(f"{utterance['speaker']}:{text}")
+    signature = "|".join(parts)
+    return "template_" + hashlib.sha1(signature.encode("utf-8")).hexdigest()[:12]
+
+
 def build_rows(data_dir: Path) -> list[dict]:
     rows = []
     for path in sorted(data_dir.glob("CALL_*.json")):
         conversation = validate_conversation(json.loads(path.read_text(encoding="utf-8-sig")))
+        family = template_group(conversation)
         verification_requested = False
         verified = False
         for index, utterance in enumerate(conversation):
@@ -48,6 +71,7 @@ def build_rows(data_dir: Path) -> list[dict]:
             violation = is_disclosure and not verified
             rows.append({
                 "call_id": path.stem,
+                "template_group": family,
                 "utterance_index": index,
                 "speaker": utterance["speaker"],
                 "text": utterance["text"],
@@ -69,7 +93,7 @@ def build_rows(data_dir: Path) -> list[dict]:
 
 def write_csv(rows: list[dict], path: Path, label_column: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["call_id", "utterance_index", "speaker", "text", "stime", "etime", "label"]
+    fields = ["call_id", "template_group", "utterance_index", "speaker", "text", "stime", "etime", "label"]
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
