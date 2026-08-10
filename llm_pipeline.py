@@ -1,4 +1,4 @@
-"""LLM inference pipeline — agnostic to which GGUF model is loaded.
+"""LLM inference pipeline — agnostic to which GGUF model is loaded via llama-cpp-python.
 
 Works with any model supported by llama-cpp-python:
   TinyLlama-1.1B, Phi-3-Mini, Mistral-7B, Qwen-1.5, etc.
@@ -87,7 +87,7 @@ def classify_with_llm(
     max_tokens: int | None = None,
     temperature: float = 0.0,
 ) -> dict[str, Any]:
-    """Run *task* against *conversation* using the loaded GGUF model.
+    """Run *task* against *conversation* using the loaded GGUF model via llama-cpp-python.
 
     Parameters
     ----------
@@ -96,9 +96,9 @@ def classify_with_llm(
     task : str
         ``"profanity"`` or ``"compliance"``.
     model_path : str | None
-        Path to a .gguf file.  Falls back to load_llm.DEFAULT_MODEL_PATH.
+        Path to a .gguf file. Falls back to load_llm.DEFAULT_MODEL_PATH.
     max_tokens : int | None
-        Max tokens for the model reply.  Falls back to LLM_MAX_TOKENS in .env.
+        Max tokens for the model reply. Falls back to LLM_MAX_TOKENS in .env.
     temperature : float
         Sampling temperature (0 = deterministic).
     """
@@ -113,11 +113,10 @@ def classify_with_llm(
 
     raw_output = llm(prompt, max_tokens=tokens, temperature=temperature)
 
-    # llama-cpp returns a dict; extract the generated text
+    # llama-cpp returns a dict; extract generated text
     if isinstance(raw_output, dict):
         text = raw_output["choices"][0]["text"]
     else:
         text = str(raw_output)
 
     return _extract_json(text)
-

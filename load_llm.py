@@ -1,4 +1,4 @@
-"""GGUF model loader — POC level, LLM-agnostic.
+"""GGUF model loader — POC level, LLM-agnostic via llama-cpp-python.
 
 Drop any GGUF file into the models/ folder and point LLM_MODEL_PATH at it.
 Tested with TinyLlama, Phi-3-Mini, Mistral-7B-Instruct.
@@ -34,7 +34,7 @@ DEFAULT_N_THREADS: int | None = (
 )
 DEFAULT_VERBOSE: bool = os.environ.get("LLM_VERBOSE", "0") == "1"
 
-# ── Module-level cache so we only load once per process ────────────────────────
+# ── Module-level cache so we only load model into RAM once ────────────────────
 _loaded: dict[str, Any] = {}
 
 
@@ -50,11 +50,11 @@ def get_llm(
     Parameters
     ----------
     model_path:
-        Path to the .gguf file.  Defaults to DEFAULT_MODEL_PATH / env var.
+        Path to the .gguf file. Defaults to DEFAULT_MODEL_PATH / env var.
     n_ctx:
         Context window size in tokens.
     n_threads:
-        CPU threads.  None = auto-detect (llama.cpp default).
+        CPU threads. None = auto-detect (llama.cpp default).
     verbose:
         Show llama.cpp loading output.
     """
@@ -63,15 +63,15 @@ def get_llm(
     except ImportError as exc:
         raise RuntimeError(
             "llama-cpp-python is not installed.\n"
-            "Run:  pip install llama-cpp-python"
+            "Run:  uv add llama-cpp-python"
         ) from exc
 
     path = str(model_path or DEFAULT_MODEL_PATH)
 
     if not Path(path).exists():
         raise FileNotFoundError(
-            f"GGUF model not found at '{path}'.\n"
-            "Download a GGUF and place it in models/, or set LLM_MODEL_PATH."
+            f"GGUF model file not found at '{path}'.\n"
+            "Please place your .gguf model in models/ or set LLM_MODEL_PATH in .env."
         )
 
     if path not in _loaded:
