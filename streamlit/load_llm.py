@@ -24,22 +24,35 @@ load_dotenv()
 
 
 def _get_default_model_path() -> str:
-    """Return configured model path, or auto-detect any .gguf in models/."""
+    """Return configured model path, or auto-download Qwen GGUF if missing."""
     env_path = os.environ.get("LLM_MODEL_PATH")
     if env_path and Path(env_path).exists():
         return env_path
 
-    # Auto-detect any .gguf file inside models/
-    models_dir = Path(os.environ.get("ML_MODEL_DIR", "models"))
+    models_dir = Path(__file__).parent / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+
     if models_dir.exists():
         gguf_files = sorted(models_dir.glob("*.gguf"))
         if gguf_files:
             return str(gguf_files[0])
 
-    return env_path or "models/qwen2.5-3b-instruct-q4_k_m.gguf"
+    # Auto-download Qwen2.5 GGUF model from Hugging Face if not present
+    try:
+        from huggingface_hub import hf_hub_download
+        print("  [LLM] GGUF model missing locally — downloading Qwen2.5 from Hugging Face...")
+        downloaded = hf_hub_download(
+            repo_id="Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+            filename="qwen2.5-1.5b-instruct-q4_k_m.gguf",
+            local_dir=str(models_dir),
+        )
+        return downloaded
+    except Exception:
+        return str(models_dir / "qwen2.5-1.5b-instruct-q4_k_m.gguf")
 
 
 DEFAULT_MODEL_PATH: str = _get_default_model_path()
+
 DEFAULT_N_CTX: int = int(os.environ.get("LLM_N_CTX", "2048"))
 DEFAULT_MAX_TOKENS: int = int(os.environ.get("LLM_MAX_TOKENS", "512"))
 DEFAULT_N_THREADS: int | None = (
