@@ -1,0 +1,487 @@
+{
+  "pipeline": "TF-IDF (1,2) + LogisticRegression(C=2.0, class_weight='balanced')",
+  "cv_method": "5-Fold GroupKFold (grouped by call_id)",
+  "total_models_trained": 18,
+  "tasks": {
+    "Profanity Detection": {
+      "task_name": "Profanity Detection",
+      "n_splits": 5,
+      "total_utterances": 790,
+      "total_calls": 100,
+      "positive_utterances": 62,
+      "out_of_sample_overall": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 62,
+        "fp": 0,
+        "fn": 0,
+        "tn": 728,
+        "confusion_matrix": [
+          [
+            728,
+            0
+          ],
+          [
+            0,
+            62
+          ]
+        ],
+        "total_samples": 790
+      },
+      "mean_metrics": {
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "precision_mean": 1.0,
+        "precision_std": 0.0,
+        "recall_mean": 1.0,
+        "recall_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+      },
+      "folds": [
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 150,
+          "confusion_matrix": [
+            [
+              150,
+              0
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 1,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 143,
+          "confusion_matrix": [
+            [
+              143,
+              0
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 2,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 16,
+          "fp": 0,
+          "fn": 0,
+          "tn": 142,
+          "confusion_matrix": [
+            [
+              142,
+              0
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 3,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "tn": 150,
+          "confusion_matrix": [
+            [
+              150,
+              0
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 4,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "tn": 143,
+          "confusion_matrix": [
+            [
+              143,
+              0
+            ],
+            [
+              0,
+              15
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 5,
+          "train_samples": 632,
+          "test_samples": 158
+        }
+      ]
+    },
+    "Identity Verification": {
+      "task_name": "Identity Verification",
+      "n_splits": 5,
+      "total_utterances": 790,
+      "total_calls": 100,
+      "positive_utterances": 90,
+      "out_of_sample_overall": {
+        "accuracy": 0.9987,
+        "precision": 1.0,
+        "recall": 0.9889,
+        "f1": 0.9944,
+        "tp": 89,
+        "fp": 0,
+        "fn": 1,
+        "tn": 700,
+        "confusion_matrix": [
+          [
+            700,
+            0
+          ],
+          [
+            1,
+            89
+          ]
+        ],
+        "total_samples": 790
+      },
+      "mean_metrics": {
+        "accuracy_mean": 0.9987,
+        "accuracy_std": 0.0025,
+        "precision_mean": 1.0,
+        "precision_std": 0.0,
+        "recall_mean": 0.9889,
+        "recall_std": 0.0222,
+        "f1_mean": 0.9943,
+        "f1_std": 0.0114
+      },
+      "folds": [
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 19,
+          "fp": 0,
+          "fn": 0,
+          "tn": 139,
+          "confusion_matrix": [
+            [
+              139,
+              0
+            ],
+            [
+              0,
+              19
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 1,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "tn": 141,
+          "confusion_matrix": [
+            [
+              141,
+              0
+            ],
+            [
+              0,
+              17
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 2,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 0.9937,
+          "precision": 1.0,
+          "recall": 0.9444,
+          "f1": 0.9714,
+          "tp": 17,
+          "fp": 0,
+          "fn": 1,
+          "tn": 140,
+          "confusion_matrix": [
+            [
+              140,
+              0
+            ],
+            [
+              1,
+              17
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 3,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 18,
+          "fp": 0,
+          "fn": 0,
+          "tn": 140,
+          "confusion_matrix": [
+            [
+              140,
+              0
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 4,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 18,
+          "fp": 0,
+          "fn": 0,
+          "tn": 140,
+          "confusion_matrix": [
+            [
+              140,
+              0
+            ],
+            [
+              0,
+              18
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 5,
+          "train_samples": 632,
+          "test_samples": 158
+        }
+      ]
+    },
+    "Sensitive Disclosure": {
+      "task_name": "Sensitive Disclosure",
+      "n_splits": 5,
+      "total_utterances": 790,
+      "total_calls": 100,
+      "positive_utterances": 25,
+      "out_of_sample_overall": {
+        "accuracy": 0.9949,
+        "precision": 1.0,
+        "recall": 0.84,
+        "f1": 0.913,
+        "tp": 21,
+        "fp": 0,
+        "fn": 4,
+        "tn": 765,
+        "confusion_matrix": [
+          [
+            765,
+            0
+          ],
+          [
+            4,
+            21
+          ]
+        ],
+        "total_samples": 790
+      },
+      "mean_metrics": {
+        "accuracy_mean": 0.9949,
+        "accuracy_std": 0.0101,
+        "precision_mean": 1.0,
+        "precision_std": 0.0,
+        "recall_mean": 0.8667,
+        "recall_std": 0.2667,
+        "f1_mean": 0.9,
+        "f1_std": 0.2
+      },
+      "folds": [
+        {
+          "accuracy": 0.9747,
+          "precision": 1.0,
+          "recall": 0.3333,
+          "f1": 0.5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 4,
+          "tn": 152,
+          "confusion_matrix": [
+            [
+              152,
+              0
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 1,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 154,
+          "confusion_matrix": [
+            [
+              154,
+              0
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 2,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "tn": 153,
+          "confusion_matrix": [
+            [
+              153,
+              0
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 3,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "tn": 153,
+          "confusion_matrix": [
+            [
+              153,
+              0
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 4,
+          "train_samples": 632,
+          "test_samples": 158
+        },
+        {
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "tn": 153,
+          "confusion_matrix": [
+            [
+              153,
+              0
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          "total_samples": 158,
+          "fold": 5,
+          "train_samples": 632,
+          "test_samples": 158
+        }
+      ]
+    }
+  }
+}

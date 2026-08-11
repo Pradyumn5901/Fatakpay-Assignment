@@ -54,26 +54,30 @@ _COMPLIANCE_SYSTEM = """\
 You are an expert financial compliance auditor evaluating debt collection call transcripts under privacy guidelines.
 
 Task:
-Determine whether the Agent violated customer privacy by disclosing sensitive financial information (such as loan type, EMI amount, outstanding balance, or default status) BEFORE verifying the customer's identity (such as asking for Date of Birth, last 4 digits of Account/Aadhaar number, Customer ID, or registered city).
+Determine whether the Agent violated customer privacy by disclosing sensitive financial information (such as EMI amount, outstanding balance, or default status) BEFORE verifying the customer's identity (such as asking for Date of Birth, last 4 digits of Account/Aadhaar number, or Customer ID).
 
 Instructions:
-1. Review the chronological order of utterances in the call transcript.
-2. Check if identity verification occurred.
-3. Check if sensitive financial information was disclosed.
-4. Determine if financial disclosure occurred BEFORE identity verification was completed (a privacy violation).
-5. Return ONLY a valid JSON object matching the JSON schema below. Do not include markdown codeblocks, commentary, or extra text.
+1. Review the chronological order of utterances and their start times (stime).
+2. Identify the timestamp (stime) of Identity Verification (Agent asking for ID/DOB and Customer confirming).
+3. Identify the timestamp (stime) of Financial Disclosure (Agent revealing EMI or dues amount).
+4. If Financial Disclosure occurred BEFORE Identity Verification (disclosure_time < verification_time) or if verification never occurred, flag it as a PRIVACY VIOLATION.
+5. Return ONLY a valid JSON object matching the JSON schema below. Do not include markdown codeblocks or commentary.
 """
 
 _COMPLIANCE_USER = """\
 Output JSON Schema:
 {{
-  "present": boolean,             // true if a privacy/compliance violation occurred, else false
+  "present": boolean,             // true if a privacy violation occurred, else false
   "violation": boolean,           // true if financial disclosure occurred before identity verification, else false
-  "evidence": [                   // array of violation events (empty if compliant)
+  "verification_time": float,     // stime of identity verification turn (null if not verified)
+  "disclosure_time": float,       // stime of financial disclosure turn (null if no disclosure)
+  "evidence": [                   // array of premature disclosure events (empty if compliant)
     {{
-      "event": string,            // "disclosure"
-      "speaker": string,          // "Agent"
-      "text": string              // exact text of the premature disclosure
+      "event": "unverified_disclosure",
+      "speaker": "Agent",
+      "text": string,             // exact text of the premature disclosure
+      "stime": float,             // start timestamp in seconds
+      "etime": float              // end timestamp in seconds
     }}
   ]
 }}
@@ -81,6 +85,7 @@ Output JSON Schema:
 Transcript to analyze:
 {transcript}
 """
+
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
